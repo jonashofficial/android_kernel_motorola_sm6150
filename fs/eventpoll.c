@@ -803,7 +803,12 @@ static int ep_remove(struct eventpoll *ep, struct epitem *epi)
 		list_del_init(&epi->rdllink);
 	spin_unlock_irqrestore(&ep->lock, flags);
 
-	wakeup_source_unregister(ep_wakeup_source(epi));
+	{
+		struct wakeup_source *ws = ep_wakeup_source(epi);
+		RCU_INIT_POINTER(epi->ws, NULL);
+		if (ws)
+			wakeup_source_unregister(ws);
+	}
 	/*
 	 * At this point it is safe to free the eventpoll item. Use the union
 	 * field epi->rcu, since we are trying to minimize the size of
@@ -1565,7 +1570,12 @@ error_remove_epi:
 		list_del_init(&epi->rdllink);
 	spin_unlock_irqrestore(&ep->lock, flags);
 
-	wakeup_source_unregister(ep_wakeup_source(epi));
+	{
+		struct wakeup_source *ws = ep_wakeup_source(epi);
+		RCU_INIT_POINTER(epi->ws, NULL);
+		if (ws)
+			wakeup_source_unregister(ws);
+	}
 
 error_create_wakeup_source:
 	kmem_cache_free(epi_cache, epi);
