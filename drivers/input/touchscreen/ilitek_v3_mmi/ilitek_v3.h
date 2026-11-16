@@ -963,6 +963,7 @@ struct ilitek_ts_data {
 	bool info_from_hex;
 	bool prox_near;
 	bool gesture_load_code;
+	bool gesture_boot;
 	bool trans_xy;
 	bool ss_ctrl;
 	bool node_update;
