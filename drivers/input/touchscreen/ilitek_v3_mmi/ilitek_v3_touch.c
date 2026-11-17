@@ -702,10 +702,9 @@ int ili_touch_esd_gesture_iram(void)
 		goto fail;
 	}
 
-	/* Wait for fw running code finished. */
+	/* Wait briefly for MCU boot before polling 0x25FF8 == 0xA67C */
 	if (ilits->info_from_hex || (ilits->chip->core_ver >= CORE_VER_1410))
-		msleep(50);
-
+		usleep_range(3000, 4000);
 
 	ret = ili_ice_mode_ctrl(ENABLE, ON);
 	if (ret < 0) {
@@ -714,18 +713,20 @@ int ili_touch_esd_gesture_iram(void)
 	}
 
 	/* polling another specific register to see if gesutre is enabled properly */
-	do {
+	retry = 150;
+	while (--retry > 0) {
 		ret = ili_ice_mode_read(ges_pwd_addr, &answer, pwd_len);
 		if (ret < 0) {
 			ILI_ERR("Read gesture answer error\n");
 			goto fail;
 		}
 
-		if (answer != ges_run)
-			ILI_INFO("ret = 0x%X, answer = 0x%X\n", answer, ges_run);
+		if (answer == ges_run)
+			break;
 
-		mdelay(2);
-	} while (answer != ges_run && --retry > 0);
+		ILI_INFO("ret = 0x%X, answer = 0x%X\n", answer, ges_run);
+		usleep_range(1000, 1500);
+	}
 
 	if (retry <= 0) {
 		ILI_ERR("Enter gesture failed\n");
