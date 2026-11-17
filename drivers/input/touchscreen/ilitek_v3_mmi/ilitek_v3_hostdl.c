@@ -428,7 +428,12 @@ static int ilitek_tddi_fw_iram_upgrade(u8 *pfw, bool mcu)
 			if (ilitek_tddi_fw_iram_program(fbi[i].mem_start, (fw_ptr + fbi[i].start), fbi[i].len, SPI_UPGRADE_LEN) < 0)
 				ILI_ERR("IRAM program failed\n");
 
-			crc = CalculateCRC32(fbi[i].start, fbi[i].len - crc_len, fw_ptr);
+			if (mode == AP && fbi[i].len == 0x14000) {
+				u8 *ap_tail = fw_ptr + fbi[i].start + fbi[i].len - crc_len;
+				crc = (ap_tail[0] << 24) | (ap_tail[1] << 16) | (ap_tail[2] << 8) | ap_tail[3];
+			} else {
+				crc = CalculateCRC32(fbi[i].start, fbi[i].len - crc_len, fw_ptr);
+			}
 			dma = calc_hw_dma_crc(fbi[i].mem_start, fbi[i].len - crc_len);
 
 			if (mode != GESTURE) {
@@ -463,8 +468,8 @@ static int ilitek_tddi_fw_iram_upgrade(u8 *pfw, bool mcu)
 	}
 
 	/* Waiting for fw ready sending first cmd */
-	//if (!ilits->info_from_hex || (ilits->chip->core_ver < CORE_VER_1410))
-		mdelay(20);
+	if (!ilits->gesture_boot)
+		usleep_range(10000, 12000);
 
 	return ret;
 }
