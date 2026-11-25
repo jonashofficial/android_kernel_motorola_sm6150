@@ -1015,7 +1015,6 @@ ssize_t LZ4_arm64_decompress_safe(const void *source,
 #ifndef STATIC
 EXPORT_SYMBOL(LZ4_decompress_safe);
 EXPORT_SYMBOL(LZ4_decompress_safe_partial);
-EXPORT_SYMBOL(LZ4_decompress_fast);
 EXPORT_SYMBOL(LZ4_arm64_decompress_safe);
 EXPORT_SYMBOL(LZ4_arm64_decompress_safe_partial);
 
