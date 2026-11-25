@@ -518,10 +518,10 @@ for CURRENT_DEVICE in "${TARGET_DEVICES[@]}"; do
     # Step 5: Packaging with AnyKernel3
     TIMESTAMP=$(date +"%Y%m%d-%H%M")
     if [ "${ENABLE_KSU}" -eq 1 ]; then
-        ZIP_NAME="Cybertron-${CLEAN_VER}-${CURRENT_DEVICE}-KSU-${TIMESTAMP}.zip"
+        ZIP_NAME="Oryon-17.1-${CURRENT_DEVICE}-KSU-${TIMESTAMP}.zip"
         ZIP_ALIAS="${CURRENT_DEVICE}-ksu.zip"
     else
-        ZIP_NAME="Cybertron-${CLEAN_VER}-${CURRENT_DEVICE}-${TIMESTAMP}.zip"
+        ZIP_NAME="Oryon-17.1-${CURRENT_DEVICE}-${TIMESTAMP}.zip"
         ZIP_ALIAS="${CURRENT_DEVICE}.zip"
     fi
 
@@ -582,9 +582,9 @@ for CURRENT_DEVICE in "${TARGET_DEVICES[@]}"; do
         # Update version file if present
         if [ -f "version" ]; then
             if [ "${ENABLE_KSU}" -eq 1 ]; then
-                sed -i "s/\"Cybertron[^\"]*\"/\"Cybertron-${CLEAN_VER}-KSU\"/g" version 2>/dev/null || true
+                sed -i "s/\"Cybertron[^\"]*\"/\"Oryon-17.1-KSU\"/g" version 2>/dev/null || true
             else
-                sed -i "s/\"Cybertron[^\"]*\"/\"Cybertron-${CLEAN_VER}\"/g" version 2>/dev/null || true
+                sed -i "s/\"Cybertron[^\"]*\"/\"Oryon-17.1\"/g" version 2>/dev/null || true
             fi
             sed -i "s/For [a-zA-Z0-9_-]\+/For ${CURRENT_DEVICE}/g" version 2>/dev/null || true
         fi
@@ -606,10 +606,10 @@ for CURRENT_DEVICE in "${TARGET_DEVICES[@]}"; do
             [ -z "${VER_NUM}" ] && VER_NUM="1"
 
             if [ "${ENABLE_KSU}" -eq 1 ]; then
-                sed -i "s/kernel\.string=.*/kernel.string=Cybertron Kernel ${CLEAN_VER} (KernelSU) by cool585/g" anykernel.sh
+                sed -i "s/kernel\.string=.*/kernel.string=Oryon Kernel 17.1 (KernelSU) by cool585/g" anykernel.sh
                 sed -i "s/^version=.*/version=${CLEAN_VER}-KSU/g" anykernel.sh
             else
-                sed -i "s/kernel\.string=.*/kernel.string=Cybertron Kernel ${CLEAN_VER} by cool585/g" anykernel.sh
+                sed -i "s/kernel\.string=.*/kernel.string=Oryon Kernel 17.1 by cool585/g" anykernel.sh
                 sed -i "s/^version=.*/version=${CLEAN_VER}/g" anykernel.sh
             fi
             sed -i "s/^versionCode=.*/versionCode=${VER_NUM}/g" anykernel.sh
