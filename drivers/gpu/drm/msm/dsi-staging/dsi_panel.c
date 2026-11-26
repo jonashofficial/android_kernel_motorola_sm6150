@@ -501,13 +501,29 @@ static bool panel_power_is_alway_on(struct dsi_panel *panel)
 }
 #endif
 
+/*
+ * Panels that define qcom,mdss-dsi-panel-off-nosleep-state (liber) only keep
+ * power when touch reports that exact state. Panels without it (odessa) keep
+ * the stock behaviour of staying powered for any non-zero touch state.
+ */
+static bool dsi_panel_lcd_keep_power(struct dsi_panel *panel)
+{
+	if (!panel->tp_state_check || !panel->lcd_not_sleep)
+		return false;
+
+	if (panel->panel_off_nosleep_state == PANEL_POWEROFF)
+		return true;
+
+	return panel->lcd_not_sleep == panel->panel_off_nosleep_state;
+}
+
 static int dsi_panel_power_on(struct dsi_panel *panel)
 {
 	int rc = 0;
 
 	pr_info("(%s)+\n", panel->name);
 
-	if(panel->tp_state_check && panel->lcd_not_sleep){
+	if (dsi_panel_lcd_keep_power(panel)) {
 		pr_info("(%s)+lcd not sleep \n", panel->name);
 	}else{
 		rc = dsi_pwr_enable_regulator(&panel->power_info, true);
@@ -524,10 +540,12 @@ static int dsi_panel_power_on(struct dsi_panel *panel)
 		goto error_disable_vregs;
 	}
 
-	rc = dsi_panel_reset(panel);
-	if (rc) {
-		pr_debug_once("[%s] failed to reset panel, rc=%d\n", panel->name, rc);
-		goto error_disable_gpio;
+	if (!dsi_panel_lcd_keep_power(panel)) {
+		rc = dsi_panel_reset(panel);
+		if (rc) {
+			pr_debug_once("[%s] failed to reset panel, rc=%d\n", panel->name, rc);
+			goto error_disable_gpio;
+		}
 	}
 
 	goto exit;
@@ -563,7 +581,7 @@ static int dsi_panel_power_off(struct dsi_panel *panel)
 		}
 	}
 
-	if(panel->tp_state_check && (panel_power_is_alway_on (panel) || panel->lcd_not_sleep)){
+	if(panel->tp_state_check && (panel_power_is_alway_on (panel) || dsi_panel_lcd_keep_power(panel))){
 		pr_info("(%s)+lcd not sleep \n", panel->name);
 	}else{
 		if (gpio_is_valid(panel->reset_config.reset_gpio)
@@ -579,7 +597,7 @@ static int dsi_panel_power_off(struct dsi_panel *panel)
 		pr_debug_once("[%s] failed set pinctrl state, rc=%d\n", panel->name,
 		       rc);
 	}
-	if(panel->tp_state_check && panel->lcd_not_sleep){
+	if (dsi_panel_lcd_keep_power(panel)) {
 		pr_info("(%s)+lcd not sleep \n", panel->name);
 	}else{
 		rc = dsi_pwr_enable_regulator(&panel->power_info, false);
@@ -5172,6 +5190,8 @@ int dsi_panel_enable(struct dsi_panel *panel)
 		pr_info("-: no_panel_on_read_support is set\n");
 
 	panel->panel_initialized = true;
+	if (panel->tp_state_check)
+		panel->lcd_not_sleep = 0;
 err:
 	mutex_unlock(&panel->panel_lock);
 	return rc;
@@ -5254,6 +5274,7 @@ int dsi_panel_disable(struct dsi_panel *panel)
 		       panel->power_mode == SDE_MODE_DPMS_LP2))
 			dsi_pwr_panel_regulator_mode_set(&panel->power_info,
 				"ibb", REGULATOR_MODE_STANDBY);
+		panel_power_is_alway_on(panel);
 		if(panel->tp_state_check && panel->lcd_not_sleep && panel->lcd_not_sleep == panel->panel_off_nosleep_state){
 			pr_info("(%s), tp gesture enable, just turn off panel display, not sleep.\n", panel->name);
 			rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_DISPLAY_OFF);
