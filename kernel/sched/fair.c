@@ -6910,7 +6910,11 @@ boosted_cpu_util(int cpu, struct sched_walt_cpu_load *walt_load)
 
 	trace_sched_boost_cpu(cpu, util, margin);
 
-	return util + margin;
+	util += margin;
+	if (uclamp_is_used())
+		util = uclamp_util_with(cpu_rq(cpu), util, NULL);
+
+	return util;
 }
 
 static inline unsigned long
@@ -6921,7 +6925,11 @@ boosted_task_util(struct task_struct *task)
 
 	trace_sched_boost_task(task, util, margin);
 
-	return util + margin;
+	util += margin;
+	if (uclamp_is_used())
+		util = max(util, uclamp_eff_value(task, UCLAMP_MIN));
+
+	return util;
 }
 
 static unsigned long cpu_util_without(int cpu, struct task_struct *p);
