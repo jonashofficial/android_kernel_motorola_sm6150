@@ -373,6 +373,8 @@ static int ilitek_tddi_fw_iram_upgrade(u8 *pfw, bool mcu)
 	/* Program data to iram acorrding to each block */
 	for (i = 0; i < FW_BLOCK_INFO_NUM; i++) {
 		if (fbi[i].mode == mode && fbi[i].len != 0) {
+			bool ap_patched = false;
+
 			/* Patch IRAM AP block: restore Touch AFE in LPWG boot & convert 0x0102E Single-Tap -> Double-Tap */
 			if (mode == AP && fbi[i].len == 0x14000) {
 				u8 *ap_buf = fw_ptr + fbi[i].start;
@@ -420,6 +422,7 @@ static int ilitek_tddi_fw_iram_upgrade(u8 *pfw, bool mcu)
 					ap_buf[0x13FFE] = (patched_crc >> 8) & 0xFF;
 					ap_buf[0x13FFF] = patched_crc & 0xFF;
 					ILI_INFO("Patched LPWG AFE + Double-Tap, CRC=0x%08x\n", patched_crc);
+					ap_patched = true;
 				}
 			}
 			ILI_DBG("Download %s code from hex 0x%x to IRAM 0x%x, len = 0x%x\n",
@@ -428,7 +431,7 @@ static int ilitek_tddi_fw_iram_upgrade(u8 *pfw, bool mcu)
 			if (ilitek_tddi_fw_iram_program(fbi[i].mem_start, (fw_ptr + fbi[i].start), fbi[i].len, SPI_UPGRADE_LEN) < 0)
 				ILI_ERR("IRAM program failed\n");
 
-			if (mode == AP && fbi[i].len == 0x14000) {
+			if (ap_patched) {
 				u8 *ap_tail = fw_ptr + fbi[i].start + fbi[i].len - crc_len;
 				crc = (ap_tail[0] << 24) | (ap_tail[1] << 16) | (ap_tail[2] << 8) | ap_tail[3];
 			} else {

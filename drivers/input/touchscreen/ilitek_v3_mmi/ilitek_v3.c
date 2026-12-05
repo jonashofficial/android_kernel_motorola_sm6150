@@ -574,7 +574,7 @@ int ili_sleep_handler(int mode)
 		}
 
 #ifdef  ILI_SENSOR_EN
-		if (ilits->should_enable_gesture) {
+		if (ilits->should_enable_gesture || ilits->gesture_blank_active) {
 			ili_switch_tp_mode(P5_X_FW_GESTURE_MODE);
 			ilits->tp_suspend = true;
 			enable_irq_wake(ilits->irq_num);
@@ -620,8 +620,21 @@ int ili_sleep_handler(int mode)
 			ilits->tp_data_len += P5_X_DEMO_MODE_PACKET_INFO_LEN + P5_X_DEMO_MODE_AXIS_LEN + P5_X_DEMO_MODE_STATE_INFO;
 #endif
 		}else if (ilits->fw_upgrade_mode == UPGRADE_IRAM) {
-			if (ili_fw_upgrade_handler(NULL) < 0)
-				ILI_ERR("FW upgrade failed during resume\n");
+			if (ili_fw_upgrade_handler(NULL) < 0 || ilits->fw_update_stat == FW_UPDATE_FAIL) {
+				int retry;
+
+				ILI_ERR("FW upgrade failed during resume, retrying with 8MHz SPI fallback\n");
+				ili_core_spi_setup(7);
+				for (retry = 0; retry < 2; retry++) {
+					ili_reset_ctrl(ilits->reset);
+					msleep(20);
+					if (ili_fw_upgrade_handler(NULL) == 0 && ilits->fw_update_stat != FW_UPDATE_FAIL) {
+						ILI_INFO("FW upgrade recovered on resume retry %d\n", retry + 1);
+						break;
+					}
+					ILI_ERR("FW upgrade retry %d failed during resume\n", retry + 1);
+				}
+			}
 		} else {
 			if (ili_reset_ctrl(ilits->reset) < 0)
 				ILI_ERR("TP Reset failed during resume\n");
@@ -632,6 +645,7 @@ int ili_sleep_handler(int mode)
 		ilits->proxmity_face = false;
 #endif
 #ifdef ILI_SENSOR_EN
+	ilits->gesture_blank_active = false;
 	if (ilits->wakeable) {
 		disable_irq_wake(ilits->irq_num);
 		ilits->gesture_enabled = false;

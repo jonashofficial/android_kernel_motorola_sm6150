@@ -489,7 +489,8 @@ static int ilitek_plat_notifier_fb(struct notifier_block *self, unsigned long ev
 			if (event == FB_EARLY_EVENT_BLANK) {
 #endif
 #ifdef ILI_SENSOR_EN
-				if (ilits->should_enable_gesture) {
+				ilits->gesture_blank_active = ilits->should_enable_gesture;
+				if (ilits->gesture_blank_active) {
 					ILI_INFO("double tap early blank: hold panel power\n");
 					touch_set_state(TOUCH_LOW_POWER_STATE, TOUCH_PANEL_IDX_PRIMARY);
 					return 1;
@@ -514,7 +515,7 @@ static int ilitek_plat_notifier_fb(struct notifier_block *self, unsigned long ev
 						ILI_ERR("TP suspend failed\n");
 				}
 #ifdef ILI_SENSOR_EN
-				if (ilits->should_enable_gesture)
+				if (ilits->gesture_blank_active)
 					return 1;
 #endif
 			}
